@@ -80,13 +80,13 @@ function getNavForRole(role: UserRole): NavItem[] {
   }
   return [
     { to: '/student/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { to: '/student/courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" /> },
+    { to: '/student/coding-lab', label: 'HTML · CSS · Python', icon: <Code2 className="h-4 w-4" /> },
+    { to: '/student/courses', label: 'All Courses', icon: <BookOpen className="h-4 w-4" /> },
     { to: '/student/subjects', label: 'Curriculum Tree', icon: <Layers className="h-4 w-4" /> },
     { to: '/student/lessons', label: 'Lessons', icon: <FileText className="h-4 w-4" /> },
     { to: '/student/exams', label: 'Exam Centre', icon: <ClipboardCheck className="h-4 w-4" /> },
     { to: '/student/results', label: 'Results', icon: <BarChart3 className="h-4 w-4" /> },
     { to: '/student/ai-tutor', label: 'SOUL AI Tutor', icon: <Bot className="h-4 w-4" /> },
-    { to: '/student/coding-lab', label: 'Coding Lab', icon: <Code2 className="h-4 w-4" /> },
     { to: '/student/notes', label: 'Notes & Bookmarks', icon: <BookMarked className="h-4 w-4" /> },
     { to: '/student/study-planner', label: 'Study Tools', icon: <CalendarDays className="h-4 w-4" /> },
     { to: '/student/flashcards', label: 'Flashcards', icon: <Layers className="h-4 w-4" /> },

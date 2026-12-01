@@ -6,10 +6,13 @@ import {
   Bookmark,
   CheckCircle2,
   ChevronRight,
+  Code2,
   PlayCircle,
+  Terminal,
   Video,
 } from 'lucide-react';
 import { BOARDS, CLASS_LEVELS, SUBJECTS_LIST } from '../../data/sampleCurriculum';
+import { CODING_COURSES, CODING_MODULES } from '../../data/codingCourses';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
@@ -17,15 +20,52 @@ import { filterCourses, getAdjacentLessons, groupLessonsByChapter } from '../../
 import type { BoardType } from '../../types/soul';
 import { EmptyState, MediaImage, PageHeader } from '../../components/ui/StateViews';
 
+function readCompletedCodingIds(uid?: string): string[] {
+  try {
+    const raw = localStorage.getItem(`soul_coding_progress_v1_${uid || 'guest'}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function StudentCoursesPage() {
-  const { studentProfile } = useAuth();
+  const { account, studentProfile } = useAuth();
   const { courses, lessons } = useWorkspace();
   const [searchParams] = useSearchParams();
 
+  const initialSubject = searchParams.get('subject') || 'ALL';
+  const [catalogTab, setCatalogTab] = useState<'coding' | 'school'>(
+    initialSubject !== 'ALL' ? 'school' : 'coding'
+  );
+
   const [boardFilter, setBoardFilter] = useState<BoardType | 'ALL'>(studentProfile?.board || 'ALL');
   const [classFilter, setClassFilter] = useState<number | 'ALL'>('ALL');
-  const [subjectFilter, setSubjectFilter] = useState<string>(searchParams.get('subject') || 'ALL');
+  const [subjectFilter, setSubjectFilter] = useState<string>(initialSubject);
   const [query, setQuery] = useState(searchParams.get('q') || '');
+
+  const completedCodingIds = useMemo(() => readCompletedCodingIds(account?.uid), [account?.uid]);
+
+  const filteredCodingTracks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return CODING_COURSES;
+    return CODING_COURSES.filter((track) => {
+      if (
+        track.title.toLowerCase().includes(q) ||
+        track.description.toLowerCase().includes(q) ||
+        track.id.toLowerCase().includes(q)
+      ) {
+        return true;
+      }
+      return CODING_MODULES.some(
+        (m) =>
+          m.courseId === track.id &&
+          (m.title.toLowerCase().includes(q) || m.concept.toLowerCase().includes(q))
+      );
+    });
+  }, [query]);
 
   const filtered = useMemo(
     () =>
@@ -41,140 +81,304 @@ export function StudentCoursesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        kicker="Academic Learning System"
-        title="School Courses"
-        description="Filter original sample courses across WBBSE, CBSE, and ICSE for Classes 1–12."
-      />
-
-      {/* Filter Bar */}
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <label htmlFor="cf-board" className="block text-xs font-medium text-slate-500">Board</label>
-          <select
-            id="cf-board"
-            value={boardFilter}
-            onChange={(e) => setBoardFilter(e.target.value as BoardType | 'ALL')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          >
-            <option value="ALL">All Boards</option>
-            {BOARDS.map((b) => (
-              <option key={b} value={b}>{b}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="cf-class" className="block text-xs font-medium text-slate-500">Class</label>
-          <select
-            id="cf-class"
-            value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          >
-            <option value="ALL">All Classes (1–12)</option>
-            {CLASS_LEVELS.map((c) => (
-              <option key={c} value={c}>Class {c}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="cf-subject" className="block text-xs font-medium text-slate-500">Subject</label>
-          <select
-            id="cf-subject"
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          >
-            <option value="ALL">All Subjects</option>
-            {SUBJECTS_LIST.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="cf-search" className="block text-xs font-medium text-slate-500">Search</label>
-          <input
-            id="cf-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Keyword..."
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-          />
-        </div>
-      </div>
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No courses match these filters"
-          description="Try clearing your board, class, or keyword filter to explore available modules."
-          action={
+        kicker="SOUL Interactive Coding Academy"
+        title="HTML, CSS & Python Full Courses"
+        description="Complete hands-on coding tracks with live browser preview, real Python execution, and automated challenge verification."
+        actions={
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
             <button
               type="button"
-              onClick={() => {
-                setBoardFilter('ALL');
-                setClassFilter('ALL');
-                setSubjectFilter('ALL');
-                setQuery('');
-              }}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+              onClick={() => setCatalogTab('coding')}
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                catalogTab === 'coding'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
             >
-              Reset Filters
+              HTML · CSS · Python ({CODING_MODULES.length})
             </button>
-          }
-        />
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((course) => {
-            const firstLesson = lessons.find((l) => l.courseId === course.id);
-            const lessonCount = lessons.filter((l) => l.courseId === course.id).length;
-            return (
-              <article
-                key={course.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            <button
+              type="button"
+              onClick={() => setCatalogTab('school')}
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                catalogTab === 'school'
+                  ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              School Reference ({courses.length})
+            </button>
+          </div>
+        }
+      />
+
+      {catalogTab === 'coding' ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">
+                Overall Progress: {completedCodingIds.length} / {CODING_MODULES.length} modules
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Instant in-browser execution & challenge checks</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <label htmlFor="coding-search" className="sr-only">Search coding modules</label>
+              <input
+                id="coding-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search HTML, CSS, Python topics..."
+                className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+              <Link
+                to="/student/coding-lab?mode=playground"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                <div className="h-40 overflow-hidden border-b border-slate-200 dark:border-slate-800">
-                  <MediaImage
-                    src={course.coverImage}
-                    alt={course.title}
-                    fallbackTitle={course.subject}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {course.board} · Class {course.classLevel} · {course.subject}
-                  </p>
-                  <h2 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                    {course.title}
-                  </h2>
-                  <p className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-300">
-                    {course.description}
-                  </p>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
-                    <span className="font-mono text-xs text-slate-500">
-                      {lessonCount} lesson{lessonCount === 1 ? '' : 's'}
-                    </span>
-                    {firstLesson ? (
-                      <Link
-                        to={`/student/lessons/${firstLesson.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-                      >
-                        Start Lesson <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    ) : (
-                      <Link
-                        to="/student/subjects"
-                        className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-                      >
-                        View Tree
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                <Terminal className="h-3.5 w-3.5" />
+                Free Playground
+              </Link>
+            </div>
+          </div>
+
+          {filteredCodingTracks.length === 0 ? (
+            <EmptyState
+              title="No coding tracks match your search"
+              description="Clear the search keyword to browse HTML5, CSS3, and Python modules."
+              action={
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Clear Search
+                </button>
+              }
+            />
+          ) : (
+            <div className="space-y-6">
+              {filteredCodingTracks.map((track) => {
+                const trackMods = CODING_MODULES.filter((m) => m.courseId === track.id);
+                const doneCount = trackMods.filter((m) => completedCodingIds.includes(m.id)).length;
+                const nextMod =
+                  trackMods.find((m) => !completedCodingIds.includes(m.id)) || trackMods[0];
+                const pct = Math.round((doneCount / Math.max(1, trackMods.length)) * 100);
+
+                return (
+                  <section
+                    key={track.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-center dark:border-slate-800">
+                      <div className="max-w-2xl">
+                        <p className="font-mono text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                          {track.id.toUpperCase()} Track · {track.level} · {track.totalMinutes} min total
+                        </p>
+                        <h2 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                          {track.title}
+                        </h2>
+                        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+                          {track.description}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+                        <div className="font-mono text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-300">
+                          {doneCount} / {trackMods.length} completed ({pct}%)
+                        </div>
+                        <div className="h-2 w-48 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div
+                            style={{ width: `${pct}%` }}
+                            className="h-full bg-blue-600 transition-all dark:bg-blue-500"
+                          />
+                        </div>
+                        {nextMod && (
+                          <Link
+                            to={`/student/coding-lab?course=${track.id}&module=${nextMod.id}`}
+                            className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                          >
+                            <Code2 className="h-3.5 w-3.5" />
+                            {doneCount > 0 ? 'Continue Track' : 'Start Course'}
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {trackMods.map((mod) => {
+                        const isDone = completedCodingIds.includes(mod.id);
+                        return (
+                          <Link
+                            key={mod.id}
+                            to={`/student/coding-lab?course=${track.id}&module=${mod.id}`}
+                            className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 transition-colors hover:border-blue-400 hover:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-blue-600 dark:hover:bg-slate-950"
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                                  {mod.title}
+                                </h3>
+                                {isDone ? (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                ) : (
+                                  <PlayCircle className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                                )}
+                              </div>
+                              <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+                                {mod.concept}
+                              </p>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                              <span>{mod.durationMinutes} min</span>
+                              <span className="font-sans font-semibold text-blue-600 dark:text-blue-400">
+                                {isDone ? 'Review →' : 'Practice →'}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
         </div>
+      ) : (
+        <>
+          {/* Secondary School Reference Filter Bar */}
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+            <div>
+              <label htmlFor="cf-board" className="block text-xs font-medium text-slate-500">Board</label>
+              <select
+                id="cf-board"
+                value={boardFilter}
+                onChange={(e) => setBoardFilter(e.target.value as BoardType | 'ALL')}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="ALL">All Boards</option>
+                {BOARDS.map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="cf-class" className="block text-xs font-medium text-slate-500">Class</label>
+              <select
+                id="cf-class"
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="ALL">All Classes (1–12)</option>
+                {CLASS_LEVELS.map((c) => (
+                  <option key={c} value={c}>Class {c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="cf-subject" className="block text-xs font-medium text-slate-500">Subject</label>
+              <select
+                id="cf-subject"
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="ALL">All Subjects</option>
+                {SUBJECTS_LIST.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="cf-search" className="block text-xs font-medium text-slate-500">Search</label>
+              <input
+                id="cf-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Keyword..."
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="No courses match these filters"
+              description="Try clearing your board, class, or keyword filter to explore available modules."
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBoardFilter('ALL');
+                    setClassFilter('ALL');
+                    setSubjectFilter('ALL');
+                    setQuery('');
+                  }}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Reset Filters
+                </button>
+              }
+            />
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((course) => {
+                const firstLesson = lessons.find((l) => l.courseId === course.id);
+                const lessonCount = lessons.filter((l) => l.courseId === course.id).length;
+                return (
+                  <article
+                    key={course.id}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="h-40 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                      <MediaImage
+                        src={course.coverImage}
+                        alt={course.title}
+                        fallbackTitle={course.subject}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col p-5">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {course.board} · Class {course.classLevel} · {course.subject}
+                      </p>
+                      <h2 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
+                        {course.title}
+                      </h2>
+                      <p className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-300">
+                        {course.description}
+                      </p>
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
+                        <span className="font-mono text-xs text-slate-500">
+                          {lessonCount} lesson{lessonCount === 1 ? '' : 's'}
+                        </span>
+                        {firstLesson ? (
+                          <Link
+                            to={`/student/lessons/${firstLesson.id}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            Start Lesson <ChevronRight className="h-3.5 w-3.5" />
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/student/subjects"
+                            className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                          >
+                            View Tree
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

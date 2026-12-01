@@ -1,28 +1,40 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
   Bookmark,
-  BookOpen,
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
+  Code2,
   Flame,
   PlayCircle,
+  Terminal,
 } from 'lucide-react';
-import { BOARDS, CLASS_LEVELS, SUBJECTS_LIST } from '../../data/sampleCurriculum';
+import { BOARDS, CLASS_LEVELS } from '../../data/sampleCurriculum';
+import { CODING_COURSES, CODING_MODULES } from '../../data/codingCourses';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 import { computeCompletionStats, computeDailyStudyGoalProgress } from '../../utils/academicFilters';
 import type { BoardType, LanguageType } from '../../types/soul';
-import { EmptyState, PageHeader } from '../../components/ui/StateViews';
+import { PageHeader } from '../../components/ui/StateViews';
+
+function readCompletedCodingIds(uid?: string): string[] {
+  try {
+    const raw = localStorage.getItem(`soul_coding_progress_v1_${uid || 'guest'}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function StudentDashboardPage() {
   const { account, studentProfile, completeStudentOnboarding } = useAuth();
   const {
-    courses,
     lessons,
     lessonProgress,
     studyPlans,
@@ -42,6 +54,8 @@ export function StudentDashboardPage() {
   const [onbConsent, setOnbConsent] = useState(true);
   const [savingOnb, setSavingOnb] = useState(false);
 
+  const completedCodingIds = useMemo(() => readCompletedCodingIds(account?.uid), [account?.uid]);
+
   const handleSaveOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onbName.trim() || !onbConsent) {
@@ -56,7 +70,7 @@ export function StudentDashboardPage() {
         classLevel: onbClass,
         preferredLanguage: onbLang,
         schoolName: onbSchool.trim(),
-        learningInterests: ['Mathematics', 'Physical Science'],
+        learningInterests: ['HTML5', 'CSS3', 'Python'],
         guardianEmail: onbGuardian.trim(),
         guardianConsent: onbConsent,
       });
@@ -76,7 +90,7 @@ export function StudentDashboardPage() {
             Complete Your Student Onboarding
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-            Tell us your board, class, and preferred language so SOUL Learn curates relevant lessons.
+            Confirm your name, preferred language, and guardian consent to open your HTML, CSS & Python workspace.
           </p>
           <form onSubmit={handleSaveOnboarding} className="mt-6 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -187,8 +201,6 @@ export function StudentDashboardPage() {
     );
   }
 
-  const activeBoard = studentProfile?.board || 'WBBSE';
-  const activeClass = studentProfile?.classLevel || 10;
   const activeLang = studentProfile?.preferredLanguage || 'English';
 
   const stats = computeCompletionStats(lessons, lessonProgress);
@@ -199,13 +211,11 @@ export function StudentDashboardPage() {
     studentProfile?.dailyGoalMinutes || 45
   );
 
-  const relevantCourses = courses.filter((c) => c.board === activeBoard);
-  const displayCourses = relevantCourses.length > 0 ? relevantCourses : courses;
-
-  const resumeLesson =
-    lessons.find((l) => l.id === studentProfile?.lastLessonId) ||
-    lessons.find((l) => l.board === activeBoard) ||
-    lessons[0];
+  const nextCodingModule =
+    CODING_MODULES.find((m) => !completedCodingIds.includes(m.id)) || CODING_MODULES[0];
+  const nextTrack =
+    CODING_COURSES.find((c) => c.id === nextCodingModule.courseId) || CODING_COURSES[0];
+  const codingPct = Math.round((completedCodingIds.length / CODING_MODULES.length) * 100);
 
   const bookmarkedLessons = lessons.filter((l) =>
     lessonProgress.some((p) => p.lessonId === l.id && p.bookmarked)
@@ -241,19 +251,17 @@ export function StudentDashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        kicker={`${activeBoard} · Class ${activeClass} · ${activeLang} Medium`}
+        kicker={`Coding Academy · HTML5, CSS3 & Python · ${activeLang}`}
         title={`Welcome back, ${studentProfile?.fullName || account?.displayName || 'Learner'}`}
-        description="Track your daily learning goals, resume your latest lesson, and review upcoming assessments."
+        description="Build real web pages and Python programs with instant in-browser execution and step-by-step challenges."
         actions={
-          resumeLesson ? (
-            <Link
-              to={`/student/lessons/${resumeLesson.id}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
-            >
-              <PlayCircle className="h-4 w-4" />
-              Continue Learning
-            </Link>
-          ) : null
+          <Link
+            to={`/student/coding-lab?course=${nextCodingModule.courseId}&module=${nextCodingModule.id}`}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+          >
+            <PlayCircle className="h-4 w-4" />
+            Continue Coding ({nextCodingModule.courseId.toUpperCase()})
+          </Link>
         }
       />
 
@@ -261,14 +269,14 @@ export function StudentDashboardPage() {
       <section aria-label="Learning statistics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span>Lessons Completed</span>
+            <span>Coding Modules Completed</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white" data-testid="stat-completed-lessons">
-            {stats.completedCount} / {lessons.length}
+          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white" data-testid="stat-coding-modules">
+            {completedCodingIds.length} / {CODING_MODULES.length}
           </p>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            {stats.completionRate}% curriculum progress
+            {codingPct}% across HTML, CSS & Python
           </p>
         </div>
 
@@ -293,8 +301,8 @@ export function StudentDashboardPage() {
           <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
             {studentProfile?.streakDays || 1} day · {studentProfile?.points || 0} pts
           </p>
-          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            Earned from lessons & tests
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400" data-testid="stat-completed-lessons">
+            {stats.completedCount} / {lessons.length} optional ref lessons
           </p>
         </div>
 
@@ -312,58 +320,63 @@ export function StudentDashboardPage() {
         </div>
       </section>
 
-      {/* Continue Learning + Weekly Progress Chart */}
+      {/* Continue Learning (HTML / CSS / Python) + Weekly Progress Chart */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Continue Learning</h2>
-            <Link to="/student/subjects" className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
-              View Curriculum Tree
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Continue Coding Course</h2>
+            <Link to="/student/courses" className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
+              View All 25 Modules
             </Link>
           </div>
-          {resumeLesson ? (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {resumeLesson.board} · Class {resumeLesson.classLevel} · {resumeLesson.subject} · {resumeLesson.chapterTitle}
-              </p>
-              <h3 className="mt-1.5 text-lg font-bold text-slate-900 dark:text-white">
-                {resumeLesson.title}
-              </h3>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 line-clamp-2">
-                {resumeLesson.summary}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                  {resumeLesson.durationMinutes} min · {resumeLesson.practiceQuestions.length} practice checks
-                </span>
-                <Link
-                  to={`/student/lessons/${resumeLesson.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                >
-                  Open Lesson
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+              {nextTrack.title} · Next Recommended
+            </p>
+            <h3 className="mt-1.5 text-lg font-bold text-slate-900 dark:text-white">
+              {nextCodingModule.title}
+            </h3>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 line-clamp-2">
+              {nextCodingModule.concept}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                {nextCodingModule.durationMinutes} min · Live editor & instant verification
+              </span>
+              <Link
+                to={`/student/coding-lab?course=${nextCodingModule.courseId}&module=${nextCodingModule.id}`}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+              >
+                Open Coding Studio
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          ) : (
-            <EmptyState title="No lessons available" description="Explore courses to begin learning." />
-          )}
+          </div>
 
           <div className="mt-6">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Courses for {activeBoard}</h3>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {displayCourses.slice(0, 2).map((course) => (
-                <Link
-                  key={course.id}
-                  to="/student/courses"
-                  className="rounded-xl border border-slate-200 p-4 transition-colors hover:border-blue-400 dark:border-slate-800 dark:hover:border-blue-700"
-                >
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Class {course.classLevel} · {course.subject}
-                  </p>
-                  <p className="mt-1 font-semibold text-slate-900 dark:text-white">{course.title}</p>
-                </Link>
-              ))}
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              HTML5, CSS3 & Python Full Tracks
+            </h3>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {CODING_COURSES.map((track) => {
+                const trackMods = CODING_MODULES.filter((m) => m.courseId === track.id);
+                const done = trackMods.filter((m) => completedCodingIds.includes(m.id)).length;
+                return (
+                  <Link
+                    key={track.id}
+                    to={`/student/coding-lab?course=${track.id}`}
+                    className="rounded-xl border border-slate-200 p-4 transition-colors hover:border-blue-400 dark:border-slate-800 dark:hover:border-blue-700"
+                  >
+                    <p className="font-mono text-xs font-semibold uppercase text-blue-600 dark:text-blue-400">
+                      {track.id} · {done}/{trackMods.length}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      {track.title.replace(' Full Course', '')}
+                    </p>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -397,7 +410,9 @@ export function StudentDashboardPage() {
           <div className="mt-4 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
             <span className="flex items-center gap-1.5">
               <Award className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-              {stats.completedCount >= 1 ? 'First Lesson Milestone Unlocked' : 'Complete 1 lesson to unlock milestone'}
+              {completedCodingIds.length >= 1
+                ? `${completedCodingIds.length} Coding Challenge${completedCodingIds.length === 1 ? '' : 's'} Solved`
+                : 'Solve 1 coding challenge to unlock milestone'}
             </span>
             <Link to="/student/achievements" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
               View All
@@ -442,7 +457,7 @@ export function StudentDashboardPage() {
           </div>
           {bookmarkedLessons.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-              No bookmarked lessons yet. Open any lesson and click Bookmark to save it here.
+              No bookmarked lessons yet. Open any reference lesson and click Bookmark to save it here.
             </p>
           ) : (
             <ul className="mt-4 space-y-2.5">
@@ -493,20 +508,29 @@ export function StudentDashboardPage() {
         </div>
       </div>
 
-      {/* Quick Subject Exploration Links */}
+      {/* Quick Coding Track Launchers */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-          <BookOpen className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-          Browse Core School Subjects
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+            <Code2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            Jump Into Coding Modules
+          </div>
+          <Link
+            to="/student/coding-lab?mode=playground"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          >
+            <Terminal className="h-3.5 w-3.5" />
+            Open Free Playground
+          </Link>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          {SUBJECTS_LIST.map((subj) => (
+          {CODING_MODULES.slice(0, 9).map((mod) => (
             <Link
-              key={subj}
-              to={`/student/courses?subject=${encodeURIComponent(subj)}`}
+              key={mod.id}
+              to={`/student/coding-lab?course=${mod.courseId}&module=${mod.id}`}
               className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-400"
             >
-              {subj}
+              {mod.courseId.toUpperCase()} · {mod.title}
             </Link>
           ))}
         </div>
