@@ -1,0 +1,6 @@
+{
+  "name": "SOUL Learn",
+  "description": "SOUL Learn by Soumadip Orbit Universal Labs — Comprehensive Indian school education ecosystem for Classes 1–12 across WBBSE, CBSE, and ICSE.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

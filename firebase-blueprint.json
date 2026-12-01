@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Core account and role record (private to owner and admins).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["student", "teacher", "parent", "admin"] },
+        "status": { "type": "string", "enum": ["active", "pending_approval", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted administrator grant document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student onboarding preferences, board, class, and learning streak.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "classLevel": { "type": "integer" },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "schoolName": { "type": "string", "maxLength": 150 },
+        "preferredLanguage": { "type": "string", "enum": ["English", "Bengali", "Hindi"] },
+        "learningInterests": { "type": "array" },
+        "guardianEmail": { "type": "string", "maxLength": 200 },
+        "guardianConsent": { "type": "boolean" },
+        "points": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "lastLessonId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "classLevel", "board", "preferredLanguage", "guardianConsent", "points", "streakDays", "dailyGoalMinutes", "createdAt", "updatedAt"]
+    },
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Teacher credentials and subject assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "qualification": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "subjects": { "type": "array" },
+        "boards": { "type": "array" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "qualification", "subjects", "boards", "approvalStatus", "createdAt", "updatedAt"]
+    },
+    "ParentLink": {
+      "title": "ParentLink",
+      "description": "Authorized guardian-student link record.",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "relationship": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentUid", "studentUid", "studentName", "relationship", "status", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Academic course scoped by board, class, and subject.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "board", "classLevel", "subject", "teacherUid", "teacherName", "isPublished", "createdAt", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Structured lesson inside a course and chapter.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "chapterTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "topicTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "contentEn": { "type": "string", "minLength": 2, "maxLength": 12000 },
+        "contentBn": { "type": "string", "maxLength": 12000 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "board", "classLevel", "subject", "chapterTitle", "topicTitle", "title", "summary", "contentEn", "createdBy", "isPublished", "createdAt", "updatedAt"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Student lesson completion and bookmark state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completed": { "type": "boolean" },
+        "bookmarked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lessonId", "courseId", "completed", "bookmarked", "createdAt", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Student personal study note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 12000 },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "folder", "subject", "pinned", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Student spaced-repetition flashcard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "front": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "back": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reviewCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "front", "back", "subject", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "StudyPlan": {
+      "title": "StudyPlan",
+      "description": "Student daily study task.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "scheduledDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "durationMinutes": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "scheduledDate", "durationMinutes", "completed", "createdAt", "updatedAt"]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Weekly timetable slot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayOfWeek": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "startTime": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "endTime": { "type": "string", "minLength": 3, "maxLength": 10 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayOfWeek", "startTime", "endTime", "subject", "createdAt", "updatedAt"]
+    },
+    "Examination": {
+      "title": "Examination",
+      "description": "Published or draft school examination.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "examType": { "type": "string", "enum": ["chapter", "subject", "full"] },
+        "durationMinutes": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "board", "classLevel", "subject", "examType", "durationMinutes", "totalMarks", "createdBy", "isPublished", "createdAt", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student exam submission and evaluation record.",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "objectiveScore": { "type": "integer" },
+        "descriptiveScore": { "type": "integer" },
+        "totalScore": { "type": "integer" },
+        "maxMarks": { "type": "integer" },
+        "status": { "type": "string", "enum": ["submitted", "evaluated"] },
+        "feedback": { "type": "string", "maxLength": 2000 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examId", "examTitle", "studentUid", "objectiveScore", "descriptiveScore", "totalScore", "maxMarks", "status", "submittedAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Teacher-published class assignment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "dueDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "maxMarks": { "type": "integer" },
+        "teacherUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "board", "classLevel", "subject", "dueDate", "maxMarks", "teacherUid", "isPublished", "createdAt", "updatedAt"]
+    },
+    "LibraryResource": {
+      "title": "LibraryResource",
+      "description": "Digital library book, PDF, diagram, or video resource.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "classLevel": { "type": "integer" },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "author": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "fileType": { "type": "string", "enum": ["PDF", "Book", "Notes", "Diagram", "Video"] },
+        "licenseType": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "subject", "classLevel", "board", "author", "fileType", "licenseType", "uploadedBy", "isPublished", "createdAt", "updatedAt"]
+    },
+    "CodingProject": {
+      "title": "CodingProject",
+      "description": "Saved coding lab workspace project.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "language": { "type": "string", "enum": ["web", "python", "c"] },
+        "html": { "type": "string", "maxLength": 20000 },
+        "css": { "type": "string", "maxLength": 20000 },
+        "js": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "language", "html", "css", "js", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Safe educational community discussion post without PII.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorDisplayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorRole": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "board": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "classLevel": { "type": "integer" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["discussion", "question", "project", "announcement"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 4000 },
+        "isHidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorDisplayName", "authorRole", "board", "classLevel", "subject", "category", "title", "body", "isHidden", "createdAt", "updatedAt"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Moderation report filed against a community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "reporterUid", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Platform or class announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "targetRole": { "type": "string", "enum": ["all", "student", "teacher", "parent"] },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "targetRole", "authorUid", "isPublished", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative audit log entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "targetCollection": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global platform feature toggles.",
+      "type": "object",
+      "properties": {
+        "allowRegistrations": { "type": "boolean" },
+        "allowCommunityPosting": { "type": "boolean" },
+        "aiTutorEnabled": { "type": "boolean" },
+        "defaultBoard": { "type": "string", "enum": ["WBBSE", "CBSE", "ICSE"] },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["allowRegistrations", "allowCommunityPosting", "aiTutorEnabled", "defaultBoard", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "Private user account & role records." },
+    "/admins/{adminId}": { "schema": { "$ref": "#/entities/AdminGrant" }, "description": "Admin authorization markers." },
+    "/studentProfiles/{userId}": { "schema": { "$ref": "#/entities/StudentProfile" }, "description": "Student academic onboarding and progress profile." },
+    "/teacherProfiles/{userId}": { "schema": { "$ref": "#/entities/TeacherProfile" }, "description": "Teacher qualification and approval status." },
+    "/parentLinks/{linkId}": { "schema": { "$ref": "#/entities/ParentLink" }, "description": "Authorized parent-student access links." },
+    "/courses/{courseId}": { "schema": { "$ref": "#/entities/Course" }, "description": "Board/Class/Subject course catalog." },
+    "/lessons/{lessonId}": { "schema": { "$ref": "#/entities/Lesson" }, "description": "Lessons belonging to courses." },
+    "/lessonProgress/{progressId}": { "schema": { "$ref": "#/entities/LessonProgress" }, "description": "Student completion and bookmarks per lesson." },
+    "/notes/{noteId}": { "schema": { "$ref": "#/entities/Note" }, "description": "Personal student study notes." },
+    "/flashcards/{cardId}": { "schema": { "$ref": "#/entities/Flashcard" }, "description": "Personal student flashcards." },
+    "/studyPlans/{planId}": { "schema": { "$ref": "#/entities/StudyPlan" }, "description": "Personal student study planner items." },
+    "/timetables/{slotId}": { "schema": { "$ref": "#/entities/TimetableSlot" }, "description": "Personal weekly timetable slots." },
+    "/examinations/{examId}": { "schema": { "$ref": "#/entities/Examination" }, "description": "School examinations." },
+    "/submissions/{submissionId}": { "schema": { "$ref": "#/entities/Submission" }, "description": "Student examination submissions and grades." },
+    "/assignments/{assignmentId}": { "schema": { "$ref": "#/entities/Assignment" }, "description": "Class assignments." },
+    "/libraryResources/{resourceId}": { "schema": { "$ref": "#/entities/LibraryResource" }, "description": "Digital library resources." },
+    "/codingProjects/{projectId}": { "schema": { "$ref": "#/entities/CodingProject" }, "description": "Saved Coding Lab projects." },
+    "/communityPosts/{postId}": { "schema": { "$ref": "#/entities/CommunityPost" }, "description": "Public student/teacher educational discussions." },
+    "/communityReports/{reportId}": { "schema": { "$ref": "#/entities/CommunityReport" }, "description": "Moderation reports." },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "System and teacher announcements." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit log." },
+    "/platformSettings/{settingId}": { "schema": { "$ref": "#/entities/PlatformSettings" }, "description": "Global platform configuration." }
+  }
+}
